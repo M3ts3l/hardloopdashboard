@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Maartens hardloopdashboard</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#f5f7f5;--surface:#ffffff;--fg:#15201c;--muted:#5c6b63;--line:#e3e8e3;--accent:#0f9b8e;--accent-2:#e2803a;--good:#2a9d5c;--font-head:"Space Grotesk",system-ui,sans-serif;--font-body:"Inter",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1412;--surface:#17201d;--fg:#e9efea;--muted:#93a39a;--line:#26322e;--accent:#33d6c0;--accent-2:#f3a263;--good:#4cc27e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1412;--surface:#17201d;--fg:#e9efea;--muted:#93a39a;--line:#26322e;--accent:#33d6c0;--accent-2:#f3a263;--good:#4cc27e;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}img{max-width:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1000px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:2rem}
+h1,h2,h3{font-family:var(--font-head);text-wrap:balance;margin:0}h1{font-size:1.6rem;font-weight:600;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:.9rem;margin-top:.25rem}
+.eyebrow{font-family:var(--font-head);text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;color:var(--muted);font-weight:600}
+.num{font-family:var(--font-head);font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-top:1.5rem}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1rem}
+.stat .k{font-family:var(--font-head);font-size:2rem;font-weight:600;letter-spacing:-.02em;line-height:1}
+.stat .l{color:var(--muted);font-size:.78rem;margin-top:.4rem}.stat .d{font-size:.75rem;margin-top:.25rem;font-variant-numeric:tabular-nums}
+.up{color:var(--good)}.down{color:var(--accent-2)}
+section{margin-top:2.25rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:1.25rem}
+.card h2{font-size:1.1rem;font-weight:600}.card .note{color:var(--muted);font-size:.8rem;margin-top:.2rem}
+.events{display:flex;flex-direction:column;gap:.6rem;margin-top:1rem}
+.ev{display:flex;align-items:center;gap:1rem;padding:.9rem 1rem;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.ev .dot{width:12px;height:12px;border-radius:50%;flex:none}.ev .body{min-width:0;flex:1}
+.ev .nm{font-family:var(--font-head);font-weight:600}.ev .meta{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
+.ev .cd{text-align:right;flex:none}.ev .cd .big{font-family:var(--font-head);font-size:1.5rem;font-weight:600;line-height:1}.ev .cd .lab{color:var(--muted);font-size:.72rem}
+.badge{display:inline-block;font-family:var(--font-head);font-size:.72rem;font-weight:600;padding:.12rem .5rem;border-radius:999px}
+.b-done{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem}figure{margin:0}svg{display:block;width:100%;height:auto}
+.legend{display:flex;gap:1rem;flex-wrap:wrap;color:var(--muted);font-size:.78rem;margin-top:.5rem}.legend span{display:inline-flex;align-items:center;gap:.35rem}
+.sw{width:14px;height:3px;border-radius:2px;display:inline-block}
+.src{color:var(--muted);font-size:.75rem;margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1rem}
+@media (max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}.ev .cd .big{font-size:1.25rem}}
+.grid{stroke:var(--line);stroke-width:1}.refl{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4;opacity:.7}
+.axl{fill:var(--muted);font:11px var(--font-head);font-variant-numeric:tabular-nums}.ptl{fill:var(--accent-2);font:600 11px var(--font-head)}
+.line{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.area{fill:var(--accent);opacity:.1}
+.dot{fill:var(--accent)}.dotE{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="eyebrow">Hardlopen · Heerde</div><h1>Maartens hardloopdashboard</h1><div class="sub" id="subline">Verbinden…</div></header>
+<div class="stats" id="stats"></div>
+<section><div class="card"><h2>Richting de start</h2><div class="note">Je races, met de dagen die nog resten.</div><div class="events" id="events"><div class="note">Laden…</div></div></div></section>
+<section><div class="charts">
+<div class="card"><h2>Efficiëntie­curve</h2><div class="note">Tempo op je rustige duurlopen — sneller bij een gelijke of lagere hartslag.</div><figure id="effWrap"><div class="note" style="padding:2rem 0">Laden…</div></figure><div class="legend"><span><i class="sw" style="background:var(--accent)"></i>tempo (min/km)</span><span><i class="sw" style="background:var(--accent-2)"></i>gem. hartslag bij het punt</span></div></div>
+<div class="card"><h2>Gewicht &amp; rustpols</h2><div class="note">Je lichaamskant als conditiemarker. Doel: 90 kg.</div><figure id="wWrap"><div class="note" style="padding:2rem 0">Laden…</div></figure><div class="legend"><span><i class="sw" style="background:var(--accent)"></i>gewicht (kg)</span><span><i class="sw" style="background:var(--muted)"></i>doel 90 kg</span><span id="rhrLeg"></span></div></div>
+</div></section>
+<div class="src" id="src">Activiteiten komen uit Strava via je Supabase-project; gewicht en rustpols voer je zelf in.</div>
+</div>
+<script>
+const SB_URL="https://bycmdqozsrewqepuvjsp.supabase.co";
+const SB_KEY="sb_publishable_T6iOPwz7IP-9J4l-VyfeEw_cCkRbtwY";
+const H={apikey:SB_KEY,Authorization:"Bearer "+SB_KEY};
+const $=id=>document.getElementById(id);
+async function q(t,p){const r=await fetch(SB_URL+"/rest/v1/"+t+"?"+p,{headers:H});if(!r.ok)throw new Error(t+" "+r.status);return r.json();}
+const pad=n=>String(n).padStart(2,"0");
+function fmtPace(s){s=Math.round(s);return Math.floor(s/60)+":"+pad(s%60);}
+function fmtTime(s){if(s==null)return "—";const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.round(s%60);return h?h+":"+pad(m)+":"+pad(x):m+":"+pad(x);}
+function daysTo(d){const t=new Date();t.setHours(0,0,0,0);const e=new Date(d+"T00:00:00");return Math.round((e-t)/864e5);}
+const months=["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
+function fmtDate(d){const x=new Date(d);return x.getDate()+" "+months[x.getMonth()]+" "+String(x.getFullYear()).slice(2);}
+function lineChart(points,o){o=o||{};var yfmt=o.yfmt,yInvert=o.yInvert||false,ref=o.ref==null?null:o.ref,ptLabel=o.ptLabel||null;
+var W=440,Hh=240,mL=46,mR=16,mT=18,mB=34;var xs=points.map(p=>+p.x),ys=points.map(p=>p.y).concat(ref!=null?[ref]:[]);
+var ymin=Math.min.apply(null,ys),ymax=Math.max.apply(null,ys);var padY=(ymax-ymin||1)*0.18;ymin-=padY;ymax+=padY;
+var xmin=Math.min.apply(null,xs),xmax=Math.max.apply(null,xs);
+var X=v=>mL+((v-xmin)/((xmax-xmin)||1))*(W-mL-mR);var Y=v=>{var t=(v-ymin)/((ymax-ymin)||1);return mT+(yInvert?t:1-t)*(Hh-mT-mB);};
+var g="";for(var i=0;i<=3;i++){var val=ymin+(ymax-ymin)*i/3;var yy=Y(val);g+='<line x1="'+mL+'" y1="'+yy.toFixed(1)+'" x2="'+(W-mR)+'" y2="'+yy.toFixed(1)+'" class="grid"/>';g+='<text x="'+(mL-8)+'" y="'+(yy+4).toFixed(1)+'" text-anchor="end" class="axl">'+yfmt(val)+'</text>';}
+if(ref!=null){var yr=Y(ref);g+='<line x1="'+mL+'" y1="'+yr.toFixed(1)+'" x2="'+(W-mR)+'" y2="'+yr.toFixed(1)+'" class="refl"/>';}
+[0,Math.floor(points.length/2),points.length-1].forEach(function(i){var p=points[i];if(!p)return;g+='<text x="'+X(+p.x).toFixed(1)+'" y="'+(Hh-10)+'" text-anchor="middle" class="axl">'+fmtDate(p.x)+'</text>';});
+var line=points.map((p,i)=>(i?"L":"M")+X(+p.x).toFixed(1)+" "+Y(p.y).toFixed(1)).join(" ");
+var area="M"+X(xs[0]).toFixed(1)+" "+Y(ymin).toFixed(1)+" "+points.map(p=>"L"+X(+p.x).toFixed(1)+" "+Y(p.y).toFixed(1)).join(" ")+" L"+X(xs[xs.length-1]).toFixed(1)+" "+Y(ymin).toFixed(1)+" Z";
+g+='<path d="'+area+'" class="area"/><path d="'+line+'" class="line"/>';
+points.forEach(function(p,i){var cx=X(+p.x),cy=Y(p.y),last=i===points.length-1;g+='<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="'+(last?5:3.5)+'" class="'+(last?"dotE":"dot")+'"/>';if(ptLabel){var tt=ptLabel(p);if(tt)g+='<text x="'+cx.toFixed(1)+'" y="'+(cy-10).toFixed(1)+'" text-anchor="middle" class="ptl">'+tt+'</text>';}});
+return '<svg viewBox="0 0 '+W+' '+Hh+'" role="img">'+g+'</svg>';}
+function render(acts,events,body,live){
+var brug=events.find(e=>/bruggenloop rotterdam/i.test(e.name))||events.find(e=>e.status==="upcoming");
+var race=acts.find(a=>a.is_race);var weights=body.filter(b=>b.weight_kg!=null);
+var wNow=weights.length?weights[weights.length-1]:null,wStart=weights.length?weights[0]:null;
+var rhr=body.slice().reverse().find(b=>b.resting_hr!=null);
+var dB=brug?daysTo(brug.event_date):null;var wDelta=(wNow&&wStart)?(wNow.weight_kg-wStart.weight_kg):null;
+var stats=[{k:dB!=null?dB:"—",l:"dagen tot de Bruggenloop",d:brug?fmtDate(brug.event_date):""},{k:race?fmtTime(race.result_time_s||2958):"—",l:"10 km PR · Dalli Run",d:"was 55:00",cls:"up"},{k:wNow?wNow.weight_kg.toFixed(1):"—",l:"gewicht (kg)",d:wDelta!=null?(wDelta<0?"▼ ":"▲ ")+Math.abs(wDelta).toFixed(1)+" kg":"",cls:wDelta<0?"up":"down"},{k:rhr?rhr.resting_hr:"—",l:"rustpols (bpm)",d:"laag = fit"}];
+$("stats").innerHTML=stats.map(s=>'<div class="stat"><div class="k num">'+s.k+'</div><div class="l">'+s.l+'</div><div class="d num '+(s.cls||"")+'">'+(s.d||"")+'</div></div>').join("");
+$("subline").textContent=(live?"Live uit je Supabase-pipeline":"Momentopname")+" · bijgewerkt "+fmtDate(new Date());
+$("events").innerHTML=events.map(function(e){var d=daysTo(e.event_date),done=e.status==="done";var dotc=done?"var(--good)":"var(--accent-2)";var right=done?'<span class="badge b-done">gelopen</span>':'<div class="big num">'+d+'</div><div class="lab">dagen</div>';var res=done&&e.result_time_s?"· "+fmtTime(e.result_time_s):(e.goal_time_s?"· doel "+fmtTime(e.goal_time_s):"");return '<div class="ev"><span class="dot" style="background:'+dotc+'"></span><div class="body"><div class="nm">'+e.name+'</div><div class="meta">'+fmtDate(e.event_date)+" · "+e.distance_km+" km "+res+'</div></div><div class="cd">'+right+'</div></div>';}).join("");
+var duur=acts.filter(a=>a.run_type==="duurloop"&&a.avg_pace_s_km&&a.avg_hr).map(a=>({x:new Date(a.start_date),y:a.avg_pace_s_km,hr:a.avg_hr}));
+$("effWrap").innerHTML=duur.length>=2?lineChart(duur,{yfmt:fmtPace,yInvert:true,ptLabel:p=>Math.round(p.hr)}):'<div class="note" style="padding:2rem 0">Nog te weinig duurlopen met hartslag.</div>';
+if(weights.length>=2){var wp=weights.map(b=>({x:new Date(b.metric_date),y:b.weight_kg}));$("wWrap").innerHTML=lineChart(wp,{yfmt:v=>v.toFixed(0),ref:90,ptLabel:p=>p.y.toFixed(1)});if(rhr)$("rhrLeg").innerHTML='<i class="sw" style="background:var(--accent-2)"></i>rustpols nu '+rhr.resting_hr;}else $("wWrap").innerHTML='<div class="note" style="padding:2rem 0">Voeg meer weegpunten toe.</div>';}
+async function main(){try{var r=await Promise.all([q("activities","select=start_date,name,distance_km,avg_pace_s_km,avg_hr,run_type,is_race&order=start_date.asc"),q("events","select=*&order=event_date.asc"),q("body_metrics","select=*&order=metric_date.asc")]);render(r[0],r[1],r[2],true);}catch(e){$("subline").textContent="Kon Supabase niet bereiken: "+e.message;}}
+main();
+</script>
+</body>
+</html>
