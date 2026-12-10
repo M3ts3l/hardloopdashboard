@@ -41,6 +41,9 @@ section{margin-top:2.25rem}
 .axl{fill:var(--muted);font:11px var(--font-head);font-variant-numeric:tabular-nums}.ptl{fill:var(--accent-2);font:600 11px var(--font-head)}
 .line{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.area{fill:var(--accent);opacity:.1}
 .dot{fill:var(--accent)}.dotE{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.75rem;margin-top:1rem}
+.sec-h{font-family:var(--font-head);font-size:1.1rem;font-weight:600;margin:0}
+.bar{fill:var(--accent)}
 </style>
 </head>
 <body>
@@ -48,9 +51,14 @@ section{margin-top:2.25rem}
 <header><div class="eyebrow">Hardlopen · Heerde</div><h1>Maartens hardloopdashboard</h1><div class="sub" id="subline">Verbinden…</div></header>
 <div class="stats" id="stats"></div>
 <section><div class="card"><h2>Richting de start</h2><div class="note">Je races, met de dagen die nog resten.</div><div class="events" id="events"><div class="note">Laden…</div></div></div></section>
+<section><div class="sec-h">Totalen sinds september</div><div class="note" style="margin:.2rem 0 .75rem">Alles wat je sinds de start van je schema hebt gelopen.</div><div class="totals" id="totals"></div></section>
 <section><div class="charts">
 <div class="card"><h2>Efficiëntie­curve</h2><div class="note">Tempo op je rustige duurlopen — sneller bij een gelijke of lagere hartslag. Vanaf de start van je schema.</div><figure id="effWrap"><div class="note" style="padding:2rem 0">Laden…</div></figure><div class="legend"><span><i class="sw" style="background:var(--accent)"></i>tempo (min/km)</span><span><i class="sw" style="background:var(--accent-2)"></i>gem. hartslag bij het punt</span></div></div>
 <div class="card"><h2>Gewicht &amp; rustpols</h2><div class="note">Je lichaamskant als conditiemarker. Doel: 90 kg.</div><figure id="wWrap"><div class="note" style="padding:2rem 0">Laden…</div></figure><div class="legend"><span><i class="sw" style="background:var(--accent)"></i>gewicht (kg)</span><span><i class="sw" style="background:var(--muted)"></i>doel 90 kg</span><span id="rhrLeg"></span></div></div>
+</div></section>
+<section><div class="charts">
+<div class="card"><h2>Kilometers per week</h2><div class="note">Je trainingsvolume en opbouw — en de taper die er nu in terugzakt.</div><figure id="weekWrap"><div class="note" style="padding:2rem 0">Laden…</div></figure><div class="legend"><span><i class="sw" style="background:var(--accent)"></i>km per week (ma–zo)</span></div></div>
+<div class="card"><h2>Cadans-trend</h2><div class="note">Je pasfrequentie — hoger is efficiënter. Loopgerichte trainingen.</div><figure id="cadWrap"><div class="note" style="padding:2rem 0">Laden…</div></figure><div class="legend"><span><i class="sw" style="background:var(--accent)"></i>gem. cadans (spm)</span></div></div>
 </div></section>
 <div class="src" id="src">Activiteiten komen uit Strava via je Supabase-project; gewicht en rustpols voer je zelf in.</div>
 </div>
@@ -79,6 +87,7 @@ var area="M"+X(xs[0]).toFixed(1)+" "+Y(ymin).toFixed(1)+" "+points.map(p=>"L"+X(
 g+='<path d="'+area+'" class="area"/><path d="'+line+'" class="line"/>';
 points.forEach(function(p,i){var cx=X(+p.x),cy=Y(p.y),last=i===points.length-1;g+='<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="'+(last?5:3.5)+'" class="'+(last?"dotE":"dot")+'"/>';if(ptLabel){var tt=ptLabel(p);if(tt)g+='<text x="'+cx.toFixed(1)+'" y="'+(cy-10).toFixed(1)+'" text-anchor="middle" class="ptl">'+tt+'</text>';}});
 return '<svg viewBox="0 0 '+W+' '+Hh+'" role="img">'+g+'</svg>';}
+function barChart(bars,o){o=o||{};var yfmt=o.yfmt||function(v){return v;};var W=440,Hh=240,mL=40,mR=12,mT=16,mB=40;var ys=bars.map(function(b){return b.y;});var ymax=(Math.max.apply(null,ys.concat([0]))||1)*1.15;var bw=(W-mL-mR)/bars.length;var Y=function(v){return mT+(1-v/ymax)*(Hh-mT-mB);};var g="";for(var i=0;i<=3;i++){var val=ymax*i/3;var yy=Y(val);g+='<line x1="'+mL+'" y1="'+yy.toFixed(1)+'" x2="'+(W-mR)+'" y2="'+yy.toFixed(1)+'" class="grid"/>';g+='<text x="'+(mL-6)+'" y="'+(yy+4).toFixed(1)+'" text-anchor="end" class="axl">'+yfmt(val)+'</text>';}bars.forEach(function(b,i){var x=mL+i*bw,yy=Y(b.y),h=Y(0)-yy,pad=bw*0.16;g+='<rect x="'+(x+pad).toFixed(1)+'" y="'+yy.toFixed(1)+'" width="'+(bw-2*pad).toFixed(1)+'" height="'+Math.max(0,h).toFixed(1)+'" rx="2" class="bar"/>';});var step=Math.ceil(bars.length/6);bars.forEach(function(b,i){if(i%step===0||i===bars.length-1){var x=mL+i*bw+bw/2;g+='<text x="'+x.toFixed(1)+'" y="'+(Hh-12)+'" text-anchor="middle" class="axl">'+b.label+'</text>';}});return '<svg viewBox="0 0 '+W+' '+Hh+'" role="img">'+g+'</svg>';}
 function render(acts,events,body,live){
 var brug=events.find(e=>/bruggenloop rotterdam/i.test(e.name))||events.find(e=>e.status==="upcoming");
 var race=acts.find(a=>a.is_race);var weights=body.filter(b=>b.weight_kg!=null);
@@ -91,8 +100,20 @@ $("subline").textContent=(live?"Live uit je Supabase-pipeline":"Momentopname")+"
 $("events").innerHTML=events.map(function(e){var d=daysTo(e.event_date),done=e.status==="done";var dotc=done?"var(--good)":"var(--accent-2)";var right=done?'<span class="badge b-done">gelopen</span>':'<div class="big num">'+d+'</div><div class="lab">dagen</div>';var res=done&&e.result_time_s?"· "+fmtTime(e.result_time_s):(e.goal_time_s?"· doel "+fmtTime(e.goal_time_s):"");return '<div class="ev"><span class="dot" style="background:'+dotc+'"></span><div class="body"><div class="nm">'+e.name+'</div><div class="meta">'+fmtDate(e.event_date)+" · "+e.distance_km+" km "+res+'</div></div><div class="cd">'+right+'</div></div>';}).join("");
 var cutoff=new Date("2026-09-01T00:00:00");var duur=acts.filter(a=>a.run_type==="duurloop"&&a.avg_pace_s_km&&a.avg_hr&&new Date(a.start_date)>=cutoff).map(a=>({x:new Date(a.start_date),y:a.avg_pace_s_km,hr:a.avg_hr}));
 $("effWrap").innerHTML=duur.length>=2?lineChart(duur,{yfmt:fmtPace,yInvert:true,ptLabel:p=>Math.round(p.hr)}):'<div class="note" style="padding:2rem 0">Nog te weinig duurlopen met hartslag.</div>';
-if(weights.length>=2){var wp=weights.map(b=>({x:new Date(b.metric_date),y:b.weight_kg}));$("wWrap").innerHTML=lineChart(wp,{yfmt:v=>v.toFixed(0),ref:90,ptLabel:p=>p.y.toFixed(1)});if(rhr)$("rhrLeg").innerHTML='<i class="sw" style="background:var(--accent-2)"></i>rustpols nu '+rhr.resting_hr;}else $("wWrap").innerHTML='<div class="note" style="padding:2rem 0">Voeg meer weegpunten toe.</div>';}
-async function main(){try{var r=await Promise.all([q("activities","select=start_date,name,distance_km,avg_pace_s_km,avg_hr,run_type,is_race&order=start_date.asc"),q("events","select=*&order=event_date.asc"),q("body_metrics","select=*&order=metric_date.asc")]);render(r[0],r[1],r[2],true);}catch(e){$("subline").textContent="Kon Supabase niet bereiken: "+e.message;}}
+if(weights.length>=2){var wp=weights.map(b=>({x:new Date(b.metric_date),y:b.weight_kg}));$("wWrap").innerHTML=lineChart(wp,{yfmt:v=>v.toFixed(0),ref:90,ptLabel:p=>p.y.toFixed(1)});if(rhr)$("rhrLeg").innerHTML='<i class="sw" style="background:var(--accent-2)"></i>rustpols nu '+rhr.resting_hr;}else $("wWrap").innerHTML='<div class="note" style="padding:2rem 0">Voeg meer weegpunten toe.</div>';
+var fromW=new Date("2026-09-01T00:00:00");
+var tot={km:0,elev:0,sec:0,cal:0,n:0};
+acts.forEach(function(a){if(new Date(a.start_date)<fromW)return;tot.n++;tot.km+=(+a.distance_km||0);tot.elev+=(+a.elevation_gain_m||0);tot.sec+=(+a.moving_time_s||0);tot.cal+=(+a.calories||0);});
+var tiles=[{k:tot.km.toFixed(0),l:"kilometer gelopen"},{k:Math.round(tot.sec/3600),l:"uur op de benen"},{k:tot.elev.toFixed(0),l:"hoogtemeters"},{k:tot.cal?tot.cal.toLocaleString("nl-NL"):"—",l:"kcal verbrand"},{k:tot.n,l:"trainingen"}];
+$("totals").innerHTML=tiles.map(function(s){return '<div class="stat"><div class="k num">'+s.k+'</div><div class="l">'+s.l+'</div></div>';}).join("");
+function wkMon(d){var dt=new Date(d);dt.setHours(0,0,0,0);var day=(dt.getDay()+6)%7;dt.setDate(dt.getDate()-day);return dt;}
+var wmap={};acts.forEach(function(a){var d=new Date(a.start_date);if(d<fromW)return;var m=wkMon(a.start_date).getTime();wmap[m]=(wmap[m]||0)+(+a.distance_km||0);});
+var wkKeys=Object.keys(wmap);
+if(wkKeys.length){var startW=new Date(Math.min.apply(null,wkKeys.map(Number)));var endW=wkMon(new Date());var bars=[];for(var d=new Date(startW);d<=endW;d.setDate(d.getDate()+7)){bars.push({label:d.getDate()+" "+months[d.getMonth()],y:+(wmap[d.getTime()]||0)});}$("weekWrap").innerHTML=barChart(bars,{yfmt:function(v){return Math.round(v);}});}else $("weekWrap").innerHTML='<div class="note" style="padding:2rem 0">Nog geen weekdata.</div>';
+var cad=acts.filter(function(a){return a.avg_cadence&&["duurloop","interval","race"].indexOf(a.run_type)>=0&&new Date(a.start_date)>=fromW;}).map(function(a){return {x:new Date(a.start_date),y:+a.avg_cadence};});
+$("cadWrap").innerHTML=cad.length>=2?lineChart(cad,{yfmt:function(v){return Math.round(v);}}):'<div class="note" style="padding:2rem 0">Nog te weinig data.</div>';
+}
+async function main(){try{var r=await Promise.all([q("activities","select=start_date,name,distance_km,avg_pace_s_km,avg_hr,avg_cadence,moving_time_s,elevation_gain_m,calories,run_type,is_race&order=start_date.asc"),q("events","select=*&order=event_date.asc"),q("body_metrics","select=*&order=metric_date.asc")]);render(r[0],r[1],r[2],true);}catch(e){$("subline").textContent="Kon Supabase niet bereiken: "+e.message;}}
 main();
 </script>
 </body>
